@@ -68,7 +68,7 @@ const QUESTION_COUNTS = [5, 8, 10];
 // Shown on the page only; the amount charged is always set by the server.
 const MODE_PRICE_LABEL: Record<InterviewMode, string> = {
   Text: "₹99",
-  Audio: "₹199",
+  Audio: "₹10",
 };
 
 function formatScheduled(value: string) {
@@ -95,7 +95,7 @@ export function AIInterviewForm() {
     difficulty: "Medium",
     interviewType: "Technical",
     questionCount: 5,
-    interviewMode: "Text",
+    interviewMode: "Audio",
     jobDescription: "",
     resume: null,
     scheduledAt: "",
@@ -539,29 +539,9 @@ export function AIInterviewForm() {
               <span className="ai-step__num" aria-hidden="true">06</span>
               <div className="ai-step__body">
                 <p id="ai-mode-label" className="field__label">
-                  Speak or type?
+                  How you'll answer
                 </p>
                 <div className="ai-grid ai-grid--2">
-                  <button
-                    type="button"
-                    className="choice choice--mode"
-                    aria-pressed={config.interviewMode === "Text"}
-                    onClick={() =>
-                      updateConfig(
-                        "interviewMode",
-                        "Text",
-                      )
-                    }
-                  >
-                    <span className="choice__tick" aria-hidden="true" />
-                    <span className="choice__icon serif" aria-hidden="true">Aa</span>
-                    <span className="choice__title">Text interview</span>
-                    <span className="choice__desc">
-                      Type your answers in a chat interface.
-                    </span>
-                    <span className="choice__price">₹99</span>
-                  </button>
-
                   <button
                     type="button"
                     className="choice choice--mode"
@@ -581,7 +561,7 @@ export function AIInterviewForm() {
                     <span className="choice__desc">
                       Speak your answers naturally — the closest thing to the day.
                     </span>
-                    <span className="choice__price">₹199</span>
+                    <span className="choice__price">₹10</span>
                   </button>
                 </div>
               </div>
