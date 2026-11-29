@@ -160,6 +160,87 @@ We'll remind you 15 minutes before it starts.`
     };
 }
 
+function formatDuration(minutes) {
+    const total = Number(minutes);
+    if (!Number.isFinite(total) || total <= 0) return 'To be confirmed';
+    const hours = Math.floor(total / 60);
+    const mins = total % 60;
+    if (!hours) return `${mins} minutes`;
+    return mins ? `${hours} hr ${mins} min` : `${hours} hr${hours > 1 ? 's' : ''}`;
+}
+
+function formatTimeOnly(time) {
+    if (!time) return 'To be confirmed';
+    const [hours, minutes] = String(time).split(':').map(Number);
+    if (!Number.isFinite(hours) || !Number.isFinite(minutes)) return 'To be confirmed';
+    const reference = new Date(2000, 0, 1, hours, minutes);
+    return reference.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+}
+
+function interviewerBookingNotificationEmail({
+    interviewerName, studentName, studentEmail, companyName, targetRole, domain, level,
+    jobDescription, experienceYears, linkedinUrl, portfolioUrl, additionalInformation,
+    slotDate, startTime, endTime, durationMinutes
+}) {
+    const date = slotDate
+        ? new Date(`${slotDate}T00:00:00`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+        : 'To be confirmed';
+    const time = `${formatTimeOnly(startTime)}${endTime ? ` – ${formatTimeOnly(endTime)}` : ''}`;
+    const duration = formatDuration(durationMinutes);
+
+    const rows = [
+        ['Student', studentName],
+        ['Student email', studentEmail],
+        ['Date', date],
+        ['Time', time],
+        ['Duration', duration],
+        ['Company', companyName || '—'],
+        ['Role', targetRole],
+        ['Domain', domain],
+        ['Level', level]
+    ];
+    if (experienceYears !== null && experienceYears !== undefined && experienceYears !== '') {
+        rows.push(['Experience', `${Number(experienceYears)} years`]);
+    }
+    if (linkedinUrl) rows.push(['LinkedIn', linkedinUrl]);
+    if (portfolioUrl) rows.push(['Portfolio', portfolioUrl]);
+
+    const section = (title, value) => value
+        ? `<div style="margin:20px 0 8px;font-size:11px;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;color:#9a9aa5;">${escapeHtml(title)}</div>
+           <p style="margin:0 0 14px;font-size:13px;line-height:1.6;color:#45453f;white-space:pre-wrap;">${escapeHtml(value)}</p>`
+        : '';
+
+    const bodyHtml = `
+      ${paragraph(`Hi ${escapeHtml(interviewerName)}, a student has selected you for an interview, and it has been successfully scheduled for the date and time below.`)}
+      ${detailsCard(rows)}
+      ${section('Job description', jobDescription)}
+      ${section('Additional information from the student', additionalInformation)}
+      ${paragraph(`The student has paid for this session and it is confirmed. You'll find it, along with the full details, on your Ahead interviewer dashboard.`)}
+      ${ctaButton(`${FRONTEND_ORIGIN}/interviewer-dashboard`, 'Open your dashboard')}
+    `;
+
+    const textLines = [
+        `Hi ${interviewerName},`,
+        '',
+        'A student has selected you for an interview, and it has been successfully scheduled for the following date and time.',
+        '',
+        ...rows.map(([label, value]) => `${label}: ${value}`),
+        '',
+        'Job description:',
+        jobDescription || '-'
+    ];
+    if (additionalInformation) {
+        textLines.push('', 'Additional information from the student:', additionalInformation);
+    }
+    textLines.push('', `Your dashboard: ${FRONTEND_ORIGIN}/interviewer-dashboard`);
+
+    return {
+        subject: `New interview booked: ${studentName} · ${targetRole} on ${date}`,
+        html: layout({ heading: 'You have a new interview booked', bodyHtml }),
+        text: textLines.join('\n')
+    };
+}
+
 function aiInterviewReminderEmail({ id, name, target_role, domain, level, scheduled_at }) {
     const when = formatDateTime(scheduled_at);
     const rows = [
@@ -319,6 +400,7 @@ Your AI mock interview for ${targetRole} has ended. We couldn't generate a detai
 module.exports = {
     aiInterviewConfirmationEmail,
     companyInterviewConfirmationEmail,
+    interviewerBookingNotificationEmail,
     aiInterviewReminderEmail,
     companyInterviewReminderEmail,
     aiInterviewFeedbackEmail

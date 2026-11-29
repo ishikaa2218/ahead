@@ -175,6 +175,51 @@ export async function getMyInterviews(): Promise<MyInterviewsResponse> {
   return response.data;
 }
 
+// ── Interviewer dashboard ─────────────────────────────────────────────────
+
+export interface InterviewerProfile {
+  interviewers_id: string;
+  name: string;
+  company_name: string;
+  job_title: string;
+  interview_title: string;
+}
+
+export interface InterviewerBooking {
+  id: string;
+  status: string;
+  created_at: string;
+  slot_id: string;
+  slot_date: string;
+  start_time: string;
+  end_time: string | null;
+  duration_minutes: number | null;
+  student_name: string;
+  student_email: string;
+  target_role: string;
+  domain: string;
+  level: string;
+  job_description: string;
+  experience_years: number | null;
+  resume_url: string | null;
+  linkedin_url: string | null;
+  portfolio_url: string | null;
+  additional_information: string | null;
+}
+
+export interface InterviewerInterviewsResponse {
+  interviewer: InterviewerProfile | null;
+  upcomingInterviews: InterviewerBooking[];
+  pastInterviews: InterviewerBooking[];
+}
+
+export async function getInterviewerInterviews(): Promise<InterviewerInterviewsResponse> {
+  const response = await axiosInstance.get<InterviewerInterviewsResponse>(
+    "/get/interviewer-interviews",
+  );
+  return response.data;
+}
+
 // ── AI interview live session ───────────────────────────────────────────────
 
 export interface ChatMessage {
