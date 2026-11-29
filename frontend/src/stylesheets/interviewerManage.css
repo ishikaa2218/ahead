@@ -1,0 +1,159 @@
+/* Interviewer self-service: section nav, My Profile and Manage Availability. Uses system.css tokens and components. */
+
+.iv-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin-bottom: var(--s-6);
+}
+
+.iv-nav__link {
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-pill);
+  font-size: var(--t-sm);
+  font-weight: 600;
+  color: var(--c-ink-2);
+  text-decoration: none;
+  transition: background-color var(--d-base) var(--ease-out), color var(--d-base) var(--ease-out);
+}
+
+.iv-nav__link:hover {
+  color: var(--c-ink);
+  border-color: var(--c-line-strong);
+}
+
+.iv-nav__link.is-active {
+  background: var(--c-dusk);
+  border-color: var(--c-dusk);
+  color: var(--c-ground);
+}
+
+.iv-head {
+  margin-bottom: var(--s-6);
+}
+
+.iv-head__title {
+  font-size: var(--t-2xl);
+  margin: var(--s-2) 0 var(--s-3);
+}
+
+.iv-head__title em {
+  color: var(--c-dusk);
+}
+
+.iv-card {
+  background: var(--c-paper);
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-lg);
+  padding: var(--s-6);
+  margin-bottom: var(--s-6);
+}
+
+.iv-card__title {
+  font-size: var(--t-md);
+  margin: 0 0 var(--s-4);
+}
+
+.iv-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-4) var(--s-5);
+}
+
+.iv-form__full {
+  grid-column: 1 / -1;
+}
+
+.iv-form__actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.iv-form .input[readonly] {
+  background: var(--c-ground-2);
+  color: var(--c-ink-2);
+}
+
+.iv-slot-form {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  gap: var(--s-4);
+  align-items: end;
+}
+
+.iv-slot-form__duration {
+  grid-column: 1 / -1;
+  font-size: var(--t-sm);
+  color: var(--c-ink-2);
+  margin: 0;
+}
+
+.iv-notice {
+  margin-bottom: var(--s-5);
+}
+
+.iv-notice-link {
+  margin-left: var(--s-2);
+  font-weight: 600;
+}
+
+.iv-section-title {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-2);
+  font-size: var(--t-md);
+  margin: var(--s-6) 0 var(--s-2);
+}
+
+.iv-section-title span {
+  font-size: var(--t-sm);
+  color: var(--c-ink-3);
+  font-weight: 500;
+}
+
+.iv-slot-row .dashboard-row__actions {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.iv-slot-row__edit {
+  grid-column: 2 / -1;
+}
+
+.iv-slot-note {
+  font-size: var(--t-xs);
+  color: var(--c-ink-3);
+  max-width: 16rem;
+  text-align: right;
+}
+
+.iv-empty {
+  padding: var(--s-4) 0;
+  color: var(--c-ink-2);
+  font-size: var(--t-sm);
+}
+
+@media (max-width: 768px) {
+  .iv-form,
+  .iv-slot-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .iv-card {
+    padding: var(--s-5);
+  }
+
+  .iv-slot-row__edit {
+    grid-column: 1 / -1;
+  }
+
+  .iv-slot-note {
+    text-align: left;
+  }
+}

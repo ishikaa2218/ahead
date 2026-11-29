@@ -8,6 +8,8 @@ import { RequireAuth } from "./components/RequireAuth";
 import { AIInterviewForm } from "./pages/aiInterviewForm";
 import { StudentDashboard } from "./pages/studentDashboard";
 import { InterviewerDashboard } from "./pages/interviewerDashboard";
+import { InterviewerProfile } from "./pages/interviewerProfile";
+import { InterviewerAvailability } from "./pages/interviewerAvailability";
 import { BecomeInterviewer } from "./pages/becomeInterviewer";
 import { PreJoinCheck } from "./pages/preJoinCheck";
 import { AIInterviewAudioSession } from "./pages/aiInterviewAudioSession";
@@ -41,6 +43,14 @@ function App(){
     {
       path: '/interviewer-dashboard',
       element: <RequireAuth><InterviewerDashboard/></RequireAuth>
+    },
+    {
+      path: '/interviewer-dashboard/profile',
+      element: <RequireAuth><InterviewerProfile/></RequireAuth>
+    },
+    {
+      path: '/interviewer-dashboard/availability',
+      element: <RequireAuth><InterviewerAvailability/></RequireAuth>
     },
     {
       path: "/interview/ai/:id/prejoin-check",

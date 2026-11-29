@@ -11,6 +11,7 @@ const postRoutes = require('./routes/post_routes')
 const getRoutes = require('./routes/get_routes')
 const aiInterviewSessionRoutes = require('./routes/ai_interview_session_routes')
 const paymentRoutes = require('./routes/payment_routes')
+const interviewerRoutes = require('./routes/interviewer_routes')
 const { verifyEmailTransporter } = require('./utils/email')
 const { startInterviewReminderPoller } = require('./utils/interviewReminders')
 
@@ -25,6 +26,7 @@ app.use('/post', postRoutes)
 app.use('/get', getRoutes)
 app.use('/ai-interviews', aiInterviewSessionRoutes)
 app.use('/payments', paymentRoutes)
+app.use('/interviewer', interviewerRoutes)
 
 app.listen(port,()=>{
     console.log("working");

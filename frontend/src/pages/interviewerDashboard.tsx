@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Navigate, useNavigate } from "react-router";
+import { Link, Navigate, useNavigate } from "react-router";
 import {
   getInterviewerInterviews,
   type InterviewerBooking,
@@ -10,6 +10,7 @@ import { useAuth } from "../context/useAuth";
 import { AmbientLight } from "../components/ambient/AmbientLight";
 import { AppHeader } from "../components/AppHeader";
 import { useReveal } from "../components/useReveal";
+import { InterviewerNav } from "../components/InterviewerNav";
 import "../stylesheets/studentDashboard.css";
 import "../stylesheets/interviewerDashboard.css";
 
@@ -209,6 +210,9 @@ export function InterviewerDashboard() {
   const nextUp = upcoming[0] ?? null;
   const nextStart = nextUp ? parseSlotStart(nextUp.slot_date, nextUp.start_time) : null;
   const list = activeTab === "upcoming" ? upcoming : past;
+  const profileIncomplete = Boolean(
+    profile && !(profile.company_name && profile.job_title && profile.interview_title),
+  );
 
   return (
     <div className="dashboard page">
@@ -229,6 +233,15 @@ export function InterviewerDashboard() {
       </AppHeader>
 
       <main id="main" className="dashboard-main wrap wrap--wide">
+        <InterviewerNav />
+
+        {profileIncomplete && (
+          <p className="notice notice--info iv-notice" role="status">
+            Your profile isn't complete yet. Students need your company, designation and area of expertise before they can book you.{" "}
+            <Link to="/interviewer-dashboard/profile">Complete your profile →</Link>
+          </p>
+        )}
+
         <section className="dash-hero" aria-labelledby="dash-title">
           <div className="dash-hero__copy">
             <p className="eyebrow">{now.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}</p>
@@ -270,14 +283,19 @@ export function InterviewerDashboard() {
               </>
             ) : !profile && !error ? (
               <>
-                <p className="next-up__label">Profile not linked yet</p>
+                <p className="next-up__label">Profile not set up yet</p>
                 <h2 className="next-up__role serif">
                   Almost <em>there.</em>
                 </h2>
                 <p className="next-up__detail">
-                  Your account isn't connected to an interviewer profile yet.
-                  The Ahead team will link it, and your bookings will show up here.
+                  Set up your interviewer profile and add your availability so students can book you.
                 </p>
+                <div className="next-up__actions">
+                  <Link to="/interviewer-dashboard/profile" className="btn btn--amber">
+                    Set up your profile
+                    <span className="btn__arrow" aria-hidden="true">→</span>
+                  </Link>
+                </div>
               </>
             ) : (
               <>
