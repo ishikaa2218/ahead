@@ -77,13 +77,12 @@ const PRICING_PLANS: PricingPlan[] = [
     room: "The Open Room",
     name: "AI interview",
     prices: [
-      { value: "₹99", suffix: "text session" },
-      { value: "₹199", suffix: "voice session" },
+      { value: "₹10", suffix: "voice session" },
     ],
     description:
       "For when you want to check where your preparation is, any time, with an AI interviewer.",
     features: [
-      "Voice or text — answer out loud, or type",
+      "Voice — answer out loud, like the real thing",
       "Questions shaped to your role and track",
       "Works for every kind of job role",
       "Personal feedback notes after every session",
@@ -172,7 +171,7 @@ export function Home() {
                 </Link>
               </div>
               <p className="hero__fine meta">
-                Open Room from ₹99 · Real Room ₹50 per interview
+                Open Room ₹10 · Real Room ₹50 per interview
               </p>
             </div>
 
