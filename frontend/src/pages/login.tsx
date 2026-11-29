@@ -20,7 +20,7 @@ function getSafeRedirectTarget(raw: string | null): string | null {
 }
 
 function getDefaultDestination(role: Role): string {
-  return role === "student" ? "/dashboard" : "/";
+  return role === "student" ? "/dashboard" : "/interviewer-dashboard";
 }
 
 type Role = "student" | "interviewer";
