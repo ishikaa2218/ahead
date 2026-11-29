@@ -110,4 +110,87 @@ router.get('/my-interviews', requireAuth, (req, res) => {
     });
 });
 
+// Interviewer dashboard: Real Room interviews students have booked with the logged-in interviewer.
+// The interviewer is resolved from the auth cookie only (interviewers.user_id = sign_up.login_id),
+// never from a request parameter, so one interviewer can't read another's bookings.
+// Only bookings backed by a verified Razorpay payment are returned.
+router.get('/interviewer-interviews', requireAuth, (req, res) => {
+    if (req.user.role !== 'interviewer') {
+        return res.status(403).json({ message: 'Only interviewers can view this dashboard.' });
+    }
+
+    const interviewerSql = `
+        SELECT interviwers_id AS interviewers_id, name, company_name, job_title, interview_title
+        FROM interviewers
+        WHERE user_id = ?
+        LIMIT 1
+    `;
+
+    const interviewsSql = `
+        SELECT
+            cia.company_interview_applications_id AS id,
+            cia.status,
+            DATE_FORMAT(cia.created_at, '%Y-%m-%dT%H:%i:%s') AS created_at,
+            cia.slot_id,
+            DATE_FORMAT(islot.slot_date, '%Y-%m-%d') AS slot_date,
+            islot.start_time,
+            islot.end_time,
+            TIMESTAMPDIFF(MINUTE, TIMESTAMP(islot.slot_date, islot.start_time), TIMESTAMP(islot.slot_date, islot.end_time)) AS duration_minutes,
+            su.name AS student_name,
+            su.email AS student_email,
+            cia.interviewee_job_role AS target_role,
+            cia.domain,
+            cia.level,
+            cia.job_description,
+            cia.experience_years,
+            cia.resume_url,
+            cia.linkedin_url,
+            cia.portfolio_url,
+            cia.additional_information
+        FROM company_interview_applications cia
+        JOIN interview_slots islot ON islot.interview_slots_id = cia.slot_id
+        JOIN sign_up su ON su.login_id = cia.user_id
+        WHERE cia.interviewer_id = ?
+          AND cia.status IN ('confirmed', 'completed', 'cancelled')
+          AND EXISTS (
+              SELECT 1 FROM razorpay_transactions rzt
+              WHERE rzt.application_id = cia.company_interview_applications_id
+                AND rzt.application_type = 'company_interview'
+                AND rzt.status IN ('authorized', 'captured')
+          )
+        ORDER BY islot.slot_date ASC, islot.start_time ASC
+    `;
+
+    db.query(interviewerSql, [req.user.loginId], (interviewerErr, interviewerRows) => {
+        if (interviewerErr) {
+            console.error(interviewerErr);
+            return res.status(500).json({ message: 'Something went wrong while fetching your dashboard.' });
+        }
+
+        const interviewer = interviewerRows[0];
+        if (!interviewer) {
+            // Account exists but hasn't been linked to an interviewer profile yet.
+            return res.status(200).json({ interviewer: null, upcomingInterviews: [], pastInterviews: [] });
+        }
+
+        db.query(interviewsSql, [interviewer.interviewers_id], (interviewsErr, rows) => {
+            if (interviewsErr) {
+                console.error(interviewsErr);
+                return res.status(500).json({ message: 'Something went wrong while fetching your dashboard.' });
+            }
+
+            const interviews = rows.map((row) => ({
+                ...row,
+                experience_years: row.experience_years === null ? null : Number(row.experience_years)
+            }));
+
+            return res.status(200).json({
+                interviewer,
+                upcomingInterviews: interviews.filter((row) => row.status === 'confirmed'),
+                pastInterviews: interviews.filter((row) => row.status !== 'confirmed').reverse()
+            });
+        });
+    });
+});
+
 module.exports = router;
