@@ -96,6 +96,9 @@ export function Login() {
       .then(() => {
         if (!isActive) return;
         setSignupForm(INITIAL_SIGNUP_FORM);
+        // Keep the role (and email) they just signed up with, so an interviewer isn't left
+        // logging in with the default "Student" role selected.
+        setLoginForm((prev) => ({ ...prev, email: signupPayload.email, role: signupPayload.role }));
         setSignupSuccess("You're all set. Go ahead and log in.");
         setMode("login");
       })
