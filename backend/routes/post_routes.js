@@ -39,6 +39,11 @@ router.post('/signup-details', (req, res) => {
     const loginId = generateLoginId();
 
     const sql = 'INSERT INTO sign_up (login_id, name, email, password, role) VALUES (?,?, ?, ?, ?)';
+
+    if (role === 'interviewer') {
+        return createInterviewerAccount(res, sql, { loginId, cleanName, cleanEmail, hashedPassword, role });
+    }
+
     db.query(sql, [loginId, cleanName, cleanEmail, hashedPassword, role], (err, result) => {
         if (err) {
             if (err.code === 'ER_DUP_ENTRY') {
@@ -57,6 +62,55 @@ router.post('/signup-details', (req, res) => {
         });
     });
 });
+
+// Interviewer signup creates the sign_up account and its interviewers profile together, in one
+// transaction, so an interviewer never exists without a profile (or a profile without an account).
+// The profile is linked by interviewers.user_id = sign_up.login_id, which is how the interviewer
+// dashboard finds it. Signup only collects a name, so company/job title/interview title start empty
+// and the profile starts 'inactive': it stays off the public booking list until the Ahead team fills
+// in those details and sets it to 'active'. The dashboard works either way.
+// No duplicates: sign_up.email and interviewers.user_id are both UNIQUE, and a repeat signup with the
+// same email fails on the first insert before any profile is written.
+function createInterviewerAccount(res, signupSql, { loginId, cleanName, cleanEmail, hashedPassword, role }) {
+    const fail = (err) => {
+        db.rollback(() => {
+            if (err.code === 'ER_DUP_ENTRY') {
+                return res.status(409).json({ message: 'An account with this email already exists.' });
+            }
+            console.error(err);
+            return res.status(500).json({ message: 'Something went wrong while creating your account.' });
+        });
+    };
+
+    db.beginTransaction((txErr) => {
+        if (txErr) {
+            console.error(txErr);
+            return res.status(500).json({ message: 'Something went wrong while creating your account.' });
+        }
+
+        db.query(signupSql, [loginId, cleanName, cleanEmail, hashedPassword, role], (signupErr, result) => {
+            if (signupErr) return fail(signupErr);
+
+            const profileSql = `INSERT INTO interviewers (user_id, name, company_name, job_title, interview_title, status)
+                                VALUES (?, ?, '', '', '', 'inactive')`;
+            db.query(profileSql, [loginId, cleanName], (profileErr) => {
+                if (profileErr) return fail(profileErr);
+
+                db.commit((commitErr) => {
+                    if (commitErr) return fail(commitErr);
+
+                    return res.status(201).json({
+                        id: result.insertId,
+                        login_id: loginId,
+                        name: cleanName,
+                        email: cleanEmail,
+                        role
+                    });
+                });
+            });
+        });
+    });
+}
 
 router.post('/login-details', (req, res) => {
     const { email, password, role } = req.body;
