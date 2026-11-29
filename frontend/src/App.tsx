@@ -7,6 +7,7 @@ import { AuthProvider } from "./context/AuthContext";
 import { RequireAuth } from "./components/RequireAuth";
 import { AIInterviewForm } from "./pages/aiInterviewForm";
 import { StudentDashboard } from "./pages/studentDashboard";
+import { InterviewerDashboard } from "./pages/interviewerDashboard";
 import { BecomeInterviewer } from "./pages/becomeInterviewer";
 import { PreJoinCheck } from "./pages/preJoinCheck";
 import { AIInterviewAudioSession } from "./pages/aiInterviewAudioSession";
@@ -36,6 +37,10 @@ function App(){
     {
       path: '/dashboard',
       element: <RequireAuth><StudentDashboard/></RequireAuth>
+    },
+    {
+      path: '/interviewer-dashboard',
+      element: <RequireAuth><InterviewerDashboard/></RequireAuth>
     },
     {
       path: "/interview/ai/:id/prejoin-check",
