@@ -5,7 +5,7 @@ const db = require('../db/connection');
 const { requireAuth } = require('../middleware/auth');
 const { isRazorpayEnabled, createOrder, fetchPayment, verifyPaymentSignature } = require('../utils/razorpay');
 const { sendEmail } = require('../utils/email');
-const { aiInterviewConfirmationEmail, companyInterviewConfirmationEmail } = require('../utils/emailTemplates');
+const { aiInterviewConfirmationEmail, companyInterviewConfirmationEmail, interviewerBookingNotificationEmail } = require('../utils/emailTemplates');
 const { generateLoginId } = require('../utils/randomId');
 
 const router = express.Router();
@@ -23,8 +23,8 @@ const QUESTION_COUNTS = [5, 8, 10];
 
 // AI interview pricing, in INR — Audio costs more since it also runs speech-to-text.
 const AI_INTERVIEW_PRICE_INR = { Text: 99, Audio: 199 };
-// Company interview pricing, in INR — flat fee, matches the price shown on the booking page.
-const COMPANY_INTERVIEW_PRICE_INR = 1199;
+// Company interview (Real Room) pricing, in INR — flat fee, matches the price shown on the booking page.
+const COMPANY_INTERVIEW_PRICE_INR = 50;
 
 function getAIInterviewAmountPaise(interviewMode) {
     const rupees = AI_INTERVIEW_PRICE_INR[interviewMode] ?? AI_INTERVIEW_PRICE_INR.Text;
@@ -180,6 +180,56 @@ async function createCompanyBookingAfterPayment(applicationId, userId, value) {
         await rollbackTransaction().catch(() => {});
         throw err;
     }
+}
+
+// Emails the interviewer once a Real Room booking is confirmed. Only called from the success path of
+// /company-interview/verify, right after createCompanyBookingAfterPayment() has inserted the booking.
+// That insert (unique company_interview_applications_id + slot locked FOR UPDATE) can only succeed once
+// per booking, and a repeat verify call for an already-paid transaction returns before reaching here,
+// so this is sent at most once per booking. Reads everything from the DB, which is the source of truth.
+async function notifyInterviewerOfBooking(applicationId) {
+    const rows = await query(
+        `SELECT iv.name AS interviewer_name, iv.company_name, ivsu.email AS interviewer_email,
+                su.name AS student_name, su.email AS student_email,
+                cia.interviewee_job_role, cia.domain, cia.level, cia.job_description, cia.experience_years,
+                cia.linkedin_url, cia.portfolio_url, cia.additional_information,
+                DATE_FORMAT(islot.slot_date, '%Y-%m-%d') AS slot_date, islot.start_time, islot.end_time,
+                TIMESTAMPDIFF(MINUTE, TIMESTAMP(islot.slot_date, islot.start_time), TIMESTAMP(islot.slot_date, islot.end_time)) AS duration_minutes
+         FROM company_interview_applications cia
+         JOIN interviewers iv ON iv.interviwers_id = cia.interviewer_id
+         JOIN interview_slots islot ON islot.interview_slots_id = cia.slot_id
+         JOIN sign_up su ON su.login_id = cia.user_id
+         LEFT JOIN sign_up ivsu ON ivsu.login_id = iv.user_id
+         WHERE cia.company_interview_applications_id = ? AND cia.status = 'confirmed'
+         LIMIT 1`,
+        [applicationId]
+    );
+    const booking = rows[0];
+    if (!booking) return;
+    if (!booking.interviewer_email) {
+        console.warn(`Interviewer for booking ${applicationId} has no linked account email; interviewer notification not sent.`);
+        return;
+    }
+
+    const { subject, html, text } = interviewerBookingNotificationEmail({
+        interviewerName: booking.interviewer_name,
+        studentName: booking.student_name,
+        studentEmail: booking.student_email,
+        companyName: booking.company_name,
+        targetRole: booking.interviewee_job_role,
+        domain: booking.domain,
+        level: booking.level,
+        jobDescription: booking.job_description,
+        experienceYears: booking.experience_years,
+        linkedinUrl: booking.linkedin_url,
+        portfolioUrl: booking.portfolio_url,
+        additionalInformation: booking.additional_information,
+        slotDate: booking.slot_date,
+        startTime: booking.start_time,
+        endTime: booking.end_time,
+        durationMinutes: booking.duration_minutes
+    });
+    await sendEmail({ to: booking.interviewer_email, subject, html, text });
 }
 
 router.post('/ai-interview/order', requireAuth, async (req, res) => {
@@ -496,6 +546,8 @@ router.post('/company-interview/verify', requireAuth, async (req, res) => {
         });
         sendEmail({ to: req.user.email, subject, html, text })
             .catch((emailErr) => console.error('Failed to send company interview confirmation email:', emailErr));
+        notifyInterviewerOfBooking(applicationId)
+            .catch((emailErr) => console.error('Failed to send interviewer booking email:', emailErr));
 
         return res.status(200).json({ success: true, status, applicationId });
     } catch (err) {
