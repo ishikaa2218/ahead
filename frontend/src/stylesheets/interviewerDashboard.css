@@ -1,0 +1,49 @@
+/* Interviewer dashboard — only the expandable booking details; everything else reuses studentDashboard.css */
+
+.iv-details {
+  margin-top: var(--s-2);
+  font-size: var(--t-sm);
+}
+
+.iv-details summary {
+  cursor: pointer;
+  width: fit-content;
+  color: var(--c-dusk);
+  font-weight: 600;
+}
+
+.iv-details[open] summary {
+  margin-bottom: var(--s-3);
+}
+
+.iv-details__grid {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--s-1) var(--s-4);
+  margin: 0 0 var(--s-3);
+}
+
+.iv-details__grid dt {
+  color: var(--c-ink-3);
+}
+
+.iv-details__grid dd {
+  margin: 0;
+  color: var(--c-ink);
+  overflow-wrap: anywhere;
+}
+
+.iv-details__label {
+  margin-top: var(--s-2);
+  font-size: var(--t-xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--c-ink-3);
+}
+
+.iv-details__text {
+  white-space: pre-wrap;
+  color: var(--c-ink);
+  line-height: var(--lh-body);
+}
