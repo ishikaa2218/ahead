@@ -97,7 +97,7 @@ const PRICING_PLANS: PricingPlan[] = [
     id: "company-interview",
     room: "The Real Room",
     name: "Company-based interview",
-    prices: [{ value: "₹1,199", suffix: "per interview" }],
+    prices: [{ value: "₹50", suffix: "per interview" }],
     priceNote:
       "Several interviews lined up? We can put together a package for the number of company-based interviews you need.",
     description:
@@ -172,7 +172,7 @@ export function Home() {
                 </Link>
               </div>
               <p className="hero__fine meta">
-                Open Room from ₹99 · Real Room ₹1,199 per interview
+                Open Room from ₹99 · Real Room ₹50 per interview
               </p>
             </div>
 
