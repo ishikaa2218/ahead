@@ -22,7 +22,8 @@ const INTERVIEW_MODES = ['Text', 'Audio'];
 const QUESTION_COUNTS = [5, 8, 10];
 
 // AI interview pricing, in INR — Audio costs more since it also runs speech-to-text.
-const AI_INTERVIEW_PRICE_INR = { Text: 99, Audio: 199 };
+// Voice is ₹10 while testing; the text option is hidden in the frontend.
+const AI_INTERVIEW_PRICE_INR = { Text: 99, Audio: 10 };
 // Company interview (Real Room) pricing, in INR — flat fee, matches the price shown on the booking page.
 const COMPANY_INTERVIEW_PRICE_INR = 50;
 
