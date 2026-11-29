@@ -1005,7 +1005,7 @@ export function CompanyInterviewBooking() {
                   </span>
 
                   <span className="bk-price serif">
-                    ₹1,199
+                    ₹50
                   </span>
                 </div>
 
@@ -1036,8 +1036,8 @@ export function CompanyInterviewBooking() {
                         <span className="breath" aria-hidden="true"><span /><span /><span /></span>
                       </>
                     ) : hasFailedAttempt
-                      ? 'Try payment again · ₹1,199'
-                      : 'Pay ₹1,199 & confirm'}
+                      ? 'Try payment again · ₹50'
+                      : 'Pay ₹50 & confirm'}
                   </button>
 
                 </div>
