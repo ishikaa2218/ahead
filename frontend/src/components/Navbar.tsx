@@ -92,6 +92,11 @@ export function Navbar() {
                   Your interviews
                 </Link>
               )}
+              {user.role === "interviewer" && (
+                <Link to="/interviewer-dashboard" className="btn btn--sm btn--ghost">
+                  Your interviews
+                </Link>
+              )}
               <button
                 type="button"
                 className="site-nav__text-btn"
@@ -148,6 +153,11 @@ export function Navbar() {
               <p className="meta">Signed in as {user.name}</p>
               {user.role === "student" && (
                 <Link to="/dashboard" className="btn btn--block">
+                  Your interviews
+                </Link>
+              )}
+              {user.role === "interviewer" && (
+                <Link to="/interviewer-dashboard" className="btn btn--block">
                   Your interviews
                 </Link>
               )}
