@@ -11,6 +11,20 @@ import { getApiErrorMessage } from "../axios/data";
 import { Brand } from "../components/Brand";
 import { Icon } from "../components/Icon";
 import "../stylesheets/aiInterviewAudioSession.css";
+import { AvatarStage } from "../components/aiAvatar/AvatarStage";
+import { AvatarOverlay } from "../components/aiAvatar/AvatarOverlay";
+import { toAvatarState } from "../components/aiAvatar/avatarState";
+import { speechLipSync } from "../components/aiAvatar/lipSync";
+
+const VOICE_PREF_KEY = "ahead.aiInterviewerVoice";
+
+function readVoicePref(): boolean {
+  try {
+    return localStorage.getItem(VOICE_PREF_KEY) !== "off";
+  } catch {
+    return true;
+  }
+}
 
 const AI_INTERVIEWER_NAME = "Maya";
 
@@ -80,6 +94,10 @@ export function AIInterviewAudioSession() {
   const [showCaptions, setShowCaptions] = useState(true);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [timeLeft, setTimeLeft] = useState(0);
+  const [voiceOn, setVoiceOn] = useState(readVoicePref);
+  const [questionNumber, setQuestionNumber] = useState(0);
+  const [countedQuestion, setCountedQuestion] = useState("");
+  const voiceOnRef = useRef(voiceOn);
 
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 const userVideoRef = useRef<HTMLVideoElement | null>(null);
@@ -133,6 +151,7 @@ const setVideoRef = (element: HTMLVideoElement | null) => {
         if (!mounted) return;
 
         setInterview(data.interview);
+        setQuestionNumber((data.history || []).filter((m) => m.role === "assistant").length);
         setTimeLeft((data.interview.questionCount || 5) * 5 * 60);
 
         if (data.readyToComplete) {
@@ -208,6 +227,12 @@ const setVideoRef = (element: HTMLVideoElement | null) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [turnState]);
 
+
+  // Avatar: some browsers load speech voices lazily; ask for them early.
+  useEffect(() => {
+    if ("speechSynthesis" in window) window.speechSynthesis.getVoices();
+  }, []);
+
   const fetchNextQuestion = async (answer?: string) => {
     if (!id) return;
     setTurnState("ai-thinking");
@@ -234,6 +259,12 @@ const setVideoRef = (element: HTMLVideoElement | null) => {
   };
 
   const speakText = (text: string, onEnd?: () => void) => {
+    // Avatar: voice turned off (or no speech support) - skip speaking and continue the flow.
+    if (!voiceOnRef.current || !("speechSynthesis" in window)) {
+      setIsSpeaking(false);
+      onEnd?.();
+      return;
+    }
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(text);
     utter.rate = 0.92;
@@ -246,9 +277,12 @@ const setVideoRef = (element: HTMLVideoElement | null) => {
       voices[0];
     if (preferred) utter.voice = preferred;
 
-    utter.onstart = () => { setIsSpeaking(true); setTurnState("ai-speaking"); };
-    utter.onend = () => { setIsSpeaking(false); onEnd?.(); };
-    utter.onerror = () => { setIsSpeaking(false); onEnd?.(); };
+    let lipToken = 0;
+    utter.onboundary = (e) => { if (lipToken) speechLipSync.boundary(e.charIndex, lipToken); };
+
+    utter.onstart = () => { lipToken = speechLipSync.start(text, utter.rate); setIsSpeaking(true); setTurnState("ai-speaking"); };
+    utter.onend = () => { speechLipSync.stop(lipToken); setIsSpeaking(false); onEnd?.(); };
+    utter.onerror = () => { speechLipSync.stop(lipToken); setIsSpeaking(false); onEnd?.(); };
 
     window.speechSynthesis.speak(utter);
   };
@@ -330,6 +364,30 @@ const setVideoRef = (element: HTMLVideoElement | null) => {
     setIsMuted((m) => !m);
   };
 
+  const toggleVoice = () => {
+    const next = !voiceOnRef.current;
+    voiceOnRef.current = next;
+    setVoiceOn(next);
+    try { localStorage.setItem(VOICE_PREF_KEY, next ? "on" : "off"); } catch { /* ignore */ }
+    if (!next) {
+      setShowCaptions(true); // keep the question readable without voice
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    }
+  };
+
+  const replayQuestion = () => {
+    if (turnState !== "idle" || !currentQuestion || !voiceOnRef.current) return;
+    speakText(currentQuestion, () => setTurnState("idle"));
+  };
+
+  const avatarState = toAvatarState(turnState, isSpeaking);
+
+  // Avatar: count each new question for the progress indicator.
+  if (currentQuestion && currentQuestion !== countedQuestion) {
+    setCountedQuestion(currentQuestion);
+    setQuestionNumber((n) => n + 1);
+  }
+
   const toggleCamera = () => {
     streamRef.current?.getVideoTracks().forEach((t) => { t.enabled = !t.enabled; });
     setIsCamOn((c) => !c);
@@ -368,7 +426,12 @@ const setVideoRef = (element: HTMLVideoElement | null) => {
       <div className="ais-page ais-centered">
         {turnState === "evaluating" ? (
           <>
-            <div className="ais-lamp" aria-hidden="true" />
+            <AvatarStage
+              state="evaluating"
+              variant="compact"
+              label={`${AI_INTERVIEWER_NAME}, your interviewer`}
+              fallback={<div className="ais-lamp" aria-hidden="true" />}
+            />
             <p className="ais-loading-label serif" role="status">
               {AI_INTERVIEWER_NAME} is going over how it went…
             </p>
@@ -429,11 +492,26 @@ const setVideoRef = (element: HTMLVideoElement | null) => {
 
       <main id="main" className={`ais-main ${showCaptions ? "" : "ais-main--no-captions"}`}>
         <div className="ais-tiles">
-          <div className={`ais-tile ais-ai-tile ${isSpeaking ? "ais-speaking" : ""}`}>
+          <div className={`ais-tile ais-ai-tile ais-ai-tile--avatar ${isSpeaking ? "ais-speaking" : ""}`}>
             <div className="ais-ai-glow" aria-hidden="true" />
-            <div className="ais-avatar-ring">
-              <InterviewerAvatar />
-            </div>
+            <AvatarStage
+              state={avatarState}
+              label={`${AI_INTERVIEWER_NAME}, your interviewer`}
+              fallback={
+                <div className="ais-avatar-ring">
+                  <InterviewerAvatar />
+                </div>
+              }
+            />
+            <AvatarOverlay
+              state={avatarState}
+              questionNumber={questionNumber}
+              totalQuestions={interview?.questionCount ?? 0}
+              voiceOn={voiceOn}
+              onToggleVoice={toggleVoice}
+              canReplay={turnState === "idle" && !!currentQuestion && voiceOn}
+              onReplay={replayQuestion}
+            />
             <div className={`ais-waveform ${isSpeaking ? "is-on" : ""}`} aria-hidden="true">
               {[1, 2, 3, 4, 5].map((n) => <div key={n} className={`ais-wave-bar ais-wave-bar-${n}`} />)}
             </div>
